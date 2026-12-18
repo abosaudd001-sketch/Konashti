@@ -174,7 +174,7 @@ const CLS={'ا':'[اأإآٱء]','ي':'[يىئ]','ه':'[هة]','و':'[وؤ]'};
 const reEsc=c=>c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const ar=n=>Number(n).toLocaleString('ar-EG');
 
-let notes=[],topicDocs=[],cur='',q='',fav=false,sort='new',editId=null,delId=null,open=new Set();
+let notes=[],fileNotes=[],topicDocs=[],cur='',q='',fav=false,sort='new',editId=null,delId=null,open=new Set();
 let store=null;
 
 function terms(){return norm(q).split(/\s+/).filter(Boolean)}
@@ -215,7 +215,7 @@ function renderList(){
   <div class="nb${long?' cut':''}">${hl(n.text,ts)}</div>${long?'<button class="more" data-act="more">عرض الفائدة كاملة</button>':''}
   ${n.src||n.pg?`<div class="src">المصدر: ${hl(n.src,ts)}${n.pg?' — '+hl(n.pg,ts):''}</div>`:''}
   ${(n.tags||[]).length?`<div class="tags">${n.tags.map(t=>`<button class="tag" data-tag="${esc(t)}"># ${hl(t,ts)}</button>`).join('')}</div>`:''}
-  <div class="acts"><button data-act="pin">${n.pin?'★ إلغاء التثبيت':'☆ تثبيت'}</button><button data-act="copy">نسخ</button><button data-act="edit">تعديل</button><button data-act="del">حذف</button></div></article>`}).join('');
+  <div class="acts">${n.file?'<span style="margin-inline-end:auto;font-size:13px;color:var(--mute);align-self:center">نشرها Claude</span><button data-act="copy">نسخ</button>':`<button data-act="pin">${n.pin?'★ إلغاء التثبيت':'☆ تثبيت'}</button><button data-act="copy">نسخ</button><button data-act="edit">تعديل</button><button data-act="del">حذف</button>`}</div></article>`}).join('');
 }
 function render(){renderTopics();renderList()}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
@@ -254,8 +254,9 @@ async function initStore(){
  const K='kunnasha.v1';let S={notes:{},topics:{}};try{S=JSON.parse(localStorage.getItem(K))||S}catch{}
  $('expBtn').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kunnasha-'+new Date().toLocaleDateString('en-CA')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
  $('impF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.notes)throw 0;Object.assign(S.notes,d.notes);Object.assign(S.topics,d.topics||{});flush();toast('استُعيدت '+ar(Object.keys(d.notes).length)+' فائدة')}catch{toast('الملف غير صالح')}e.target.value=''};
- const flush=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}notes=Object.values(S.notes);topicDocs=Object.values(S.topics);render();if($('mg').classList.contains('open'))renderMg()};
+ const flush=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}notes=[...fileNotes,...Object.values(S.notes)];topicDocs=Object.values(S.topics);render();if($('mg').classList.contains('open'))renderMg()};
  flush();
+ fetch('notes.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.notes)){fileNotes=d.notes.map(n=>({...n,id:'f-'+n.id,file:true,tags:n.tags||[],created:n.created||0}));flush()}}).catch(()=>{});
  return{save:async(id,o)=>{S.notes[id]={id,...o};flush()},del:async id=>{delete S.notes[id];flush()},addT:async n=>{S.topics[tid(n)]={name:n};flush()},delT:async n=>{delete S.topics[tid(n)];flush()}};
 }
 const tid=n=>'t'+[...n].map(c=>c.charCodeAt(0).toString(36)).join('').slice(0,120);
