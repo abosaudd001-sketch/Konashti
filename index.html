@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كناشة الفوائد</title>
+<meta name="claude:search" content="كناشة فوائد شخصية لتقييد الفوائد العلمية وترتيبها في أبواب. يضيف فيها المرء الفائدة ومصدرها ووسومها، ويتصفحها حسب الباب، ويبحث فيها بحثاً لا يتأثر بالتشكيل والهمزات. واجهة عربية من اليمين إلى اليسار بشريط علوي عنابي وبطاقات بيضاء، أشبه بدفتر تقييد أو مذكرة مطالعة.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4f2,#141012);--card:light-dark(#fff,#1f191c);--ink:light-dark(#1d1619,#efe9ec);--mute:light-dark(#6d6166,#a99ca2);--line:light-dark(#e6dfe2,#342a2f);--band:#5b1a2b;--band2:#7a2538;--acc:light-dark(#0f7f78,#3cc8bd);--mark:light-dark(#ffe58a,#6b5a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:22px 16px 0}
+.hw{max-width:1240px;margin:auto}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:700 clamp(34px,6vw,50px)/1.05 Amiri,serif;margin:0}
+.sub{margin:6px 0 0;color:#f0d3db;font-size:15px}
+.add{background:#fff;color:var(--band);border:0;border-radius:12px;padding:0 20px;min-height:46px;font-weight:600;font-size:16px}
+.sbox{position:relative;margin:18px 0 0;padding-bottom:18px}
+.sbox input{width:100%;min-height:54px;border-radius:14px;border:0;padding:0 48px 0 16px;font-size:17px;background:#fff;color:#1d1619}
+.sbox svg{position:absolute;right:15px;top:15px;width:24px;height:24px;color:#7a2538}
+.sbox .clr{position:absolute;left:8px;top:6px;width:42px;height:42px;border:0;background:none;color:#7a2538;font-size:22px;display:none}
+.stats{display:flex;gap:18px;flex-wrap:wrap;color:#f0d3db;font-size:14px;padding-bottom:14px}
+.stats b{color:#fff;font-size:18px}
+</style>
+<header>
+ <div class="hw">
+  <div class="top">
+   <div><h1>كناشة الفوائد</h1><p class="sub">قيِّدوا العلم بالكتاب — ما تقرؤه اليوم تجده غداً</p></div>
+   <button class="add" id="addBtn">+ فائدة جديدة</button>
+  </div>
+  <div class="sbox">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+   <input id="q" type="search" placeholder="ابحث في الفوائد: كلمة، مصدر، وسم…" aria-label="البحث في الفوائد" autocomplete="off">
+   <button class="clr" id="clr" aria-label="مسح البحث">×</button>
+  </div>
+  <div class="stats" id="stats"></div>
+ </div>
+</header>
+
+<style>
+.wrap{max-width:1240px;margin:auto;padding:18px 16px 60px;display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px;align-items:start}
+aside{position:sticky;top:12px}
+aside h2{font-size:14px;color:var(--mute);font-weight:600;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+aside h2 button{border:0;background:none;color:var(--acc);font-size:14px;min-height:36px;padding:0 4px}
+.tl{display:flex;flex-direction:column;gap:3px}
+.tp{display:flex;justify-content:space-between;align-items:center;border:0;background:none;text-align:start;padding:9px 12px;border-radius:10px;min-height:44px;font-size:15.5px}
+.tp span{color:var(--mute);font-size:13px;background:var(--line);border-radius:20px;padding:0 9px}
+.tp:hover{background:var(--card)}
+.tp.on{background:var(--band);color:#fff}.tp.on span{background:var(--band2);color:#fff}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}aside{position:static}.tl{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.tp{flex:none;border:1px solid var(--line);background:var(--card);gap:8px;border-radius:30px}}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.bar h2{font:700 28px/1.1 Amiri,serif;margin:0;flex:1}
+.bar select,.chip{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 12px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.note{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px 12px;margin-bottom:14px}
+.note.pin{border-color:var(--acc);box-shadow:inset -4px 0 0 var(--acc)}
+.nh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.nt{font:700 22px/1.3 Amiri,serif;margin:0;flex:1}
+.ntp{font-size:13px;color:var(--acc);border:0;background:none;padding:0;font-weight:600}
+.nb{font:19px/1.95 Amiri,serif;white-space:pre-wrap;margin:6px 0 8px;overflow-wrap:anywhere}
+.nb.cut{max-height:15.6em;overflow:hidden;-webkit-mask:linear-gradient(#000 70%,transparent)}
+.more{border:0;background:none;color:var(--acc);padding:0;min-height:36px;font-size:14px}
+.src{color:var(--mute);font-size:14px;border-top:1px dashed var(--line);padding-top:8px;margin-top:6px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:13px;border:1px solid var(--line);border-radius:20px;padding:2px 10px;background:none;min-height:30px;color:var(--mute)}
+.acts{display:flex;gap:2px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
+.acts button{border:0;background:none;color:var(--mute);min-height:40px;padding:0 10px;border-radius:8px;font-size:14px}
+.acts button:hover{background:var(--bg);color:var(--ink)}
+mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:36px 22px;text-align:center}
+.empty h3{font:700 26px Amiri,serif;margin:0 0 6px}
+.empty p{color:var(--mute);margin:0 auto 16px;max-width:52ch}
+.btn{min-height:44px;border-radius:10px;padding:0 18px;border:1px solid var(--line);background:var(--card);font-weight:500}
+.btn.p{background:var(--band);border-color:var(--band);color:#fff}
+.btn.d{color:#c0283f}
+.note-msg{font-size:13px;color:var(--mute);margin:-6px 0 14px}
+</style>
+<div class="wrap">
+ <aside>
+  <h2>الأبواب <button id="mgBtn">إدارة</button></h2>
+  <div class="tl" id="topics"></div>
+ </aside>
+ <main>
+  <div class="bar">
+   <h2 id="ttl">كل الفوائد</h2>
+   <button class="chip" id="favBtn" aria-pressed="false">★ المثبّتة</button>
+   <select id="sort" aria-label="الترتيب"><option value="new">الأحدث أولاً</option><option value="old">الأقدم أولاً</option><option value="az">حسب العنوان</option><option value="src">حسب المصدر</option></select>
+   <button class="chip" id="copyAll">نسخ الكل</button>
+   <button class="chip" id="expBtn">حفظ نسخة احتياطية</button>
+   <label class="chip" style="display:inline-flex;align-items:center;cursor:pointer">استعادة نسخة<input type="file" id="impF" accept=".json,application/json" hidden></label>
+  </div>
+  <div class="note-msg" id="msg"></div>
+  <div id="list"><div class="empty"><p>جارٍ فتح الكناشة…</p></div></div>
+ </main>
+</div>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgb(20 10 14/.55);display:none;align-items:center;justify-content:center;padding:12px;z-index:9}
+.dlg.open{display:flex}
+.box{background:var(--card);border-radius:18px;width:min(640px,100%);max-height:calc(100dvh - 24px);overflow:auto;padding:20px}
+.box h3{font:700 26px Amiri,serif;margin:0 0 12px}
+.f{display:block;margin-bottom:12px}
+.f>span{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.f input,.f textarea,.f select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font-size:16px;min-height:46px}
+.f textarea{font:19px/1.8 Amiri,serif;min-height:190px;resize:vertical}
+.row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
+@media(max-width:520px){.row{grid-template-columns:minmax(0,1fr)}}
+.ft{display:flex;gap:8px;justify-content:flex-start;flex-wrap:wrap;margin-top:6px}
+.ck{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px}
+.ck input{width:20px;height:20px}
+.mrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.mrow input{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;min-height:44px;font-size:16px}
+.mrow small{color:var(--mute);width:3.5em;text-align:center}
+.mrow button{border:0;background:none;min-height:44px;padding:0 8px;color:var(--mute)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:30px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+.toast.on{opacity:1}
+</style>
+<div class="dlg" id="ed" role="dialog" aria-modal="true" aria-labelledby="edT">
+ <form class="box" id="edF">
+  <h3 id="edT">فائدة جديدة</h3>
+  <label class="f"><span>نص الفائدة</span><textarea id="fText" required placeholder="اكتب الفائدة أو انقلها كما وجدتها…"></textarea></label>
+  <label class="f"><span>عنوان مختصر (اختياري)</span><input id="fTitle" placeholder="مثال: الفرق بين الحمد والشكر"></label>
+  <div class="row">
+   <label class="f"><span>المصدر</span><input id="fSrc" placeholder="مثال: مدارج السالكين، ابن القيم"></label>
+   <label class="f"><span>الجزء والصفحة</span><input id="fPg" placeholder="٢/١٢٣"></label>
+  </div>
+  <label class="f"><span>الباب</span><input id="fTopic" list="tdl" required placeholder="اختر باباً أو اكتب باباً جديداً"></label>
+  <datalist id="tdl"></datalist>
+  <label class="f"><span>وسوم (افصل بينها بفاصلة)</span><input id="fTags" placeholder="الصبر، الشكر"></label>
+  <label class="ck"><input type="checkbox" id="fPin"> تثبيت في أعلى الكناشة</label>
+  <div class="ft"><button class="btn p" type="submit">حفظ</button><button class="btn" type="button" data-close>إلغاء</button></div>
+ </form>
+</div>
+
+<div class="dlg" id="mg" role="dialog" aria-modal="true" aria-labelledby="mgT">
+ <div class="box">
+  <h3 id="mgT">إدارة الأبواب</h3>
+  <p style="color:var(--mute);margin:0 0 10px;font-size:14px">غيِّر اسم الباب ليتغيّر في كل فوائده. لا يُحذف باب فيه فوائد.</p>
+  <div id="mgL"></div>
+  <div class="mrow"><input id="newT" placeholder="باب جديد"><button class="btn p" id="newTB" style="color:#fff">إضافة</button></div>
+  <div class="ft"><button class="btn" data-close>إغلاق</button></div>
+ </div>
+</div>
+
+<div class="dlg" id="cf" role="dialog" aria-modal="true">
+ <div class="box" style="width:min(420px,100%)">
+  <h3>حذف الفائدة؟</h3><p style="color:var(--mute)">لا يمكن التراجع عن الحذف.</p>
+  <div class="ft"><button class="btn d" id="cfY">احذف</button><button class="btn" data-close>إلغاء</button></div>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SUGGEST=['العقيدة','التفسير وعلوم القرآن','الحديث وعلومه','الفقه','أصول الفقه','اللغة والنحو','السيرة والتاريخ','الرقائق والسلوك','الأدب والشعر','فوائد متفرقة'];
+const DIA=/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+const norm=s=>String(s||'').replace(DIA,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').toLowerCase();
+const CLS={'ا':'[اأإآٱء]','ي':'[يىئ]','ه':'[هة]','و':'[وؤ]'};
+const reEsc=c=>c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const ar=n=>Number(n).toLocaleString('ar-EG');
+
+let notes=[],topicDocs=[],cur='',q='',fav=false,sort='new',editId=null,delId=null,open=new Set();
+let store=null;
+
+function terms(){return norm(q).split(/\s+/).filter(Boolean)}
+function hl(text,ts){
+ text=String(text||'');if(!ts.length)return esc(text);
+ const re=new RegExp('('+ts.map(t=>[...t].map(c=>(CLS[c]||reEsc(c))+'[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u0640]*').join('')).join('|')+')','gi');
+ return text.split(re).map((p,i)=>i%2?'<mark>'+esc(p)+'</mark>':esc(p)).join('');
+}
+function topicList(){
+ const m=new Map();topicDocs.forEach(t=>m.set(t.name,0));
+ notes.forEach(n=>m.set(n.topic,(m.get(n.topic)||0)+1));
+ return [...m].sort((a,b)=>a[0].localeCompare(b[0],'ar'));
+}
+function filtered(){
+ const ts=terms();
+ let r=notes.filter(n=>(!cur||n.topic===cur)&&(!fav||n.pin));
+ if(ts.length)r=r.filter(n=>{const h=norm([n.title,n.text,n.src,n.pg,n.topic,(n.tags||[]).join(' ')].join(' '));return ts.every(t=>h.includes(t))});
+ const by={new:(a,b)=>b.created-a.created,old:(a,b)=>a.created-b.created,az:(a,b)=>(a.title||a.text).localeCompare(b.title||b.text,'ar'),src:(a,b)=>(a.src||'ي').localeCompare(b.src||'ي','ar')}[sort];
+ return r.sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||by(a,b));
+}
+function renderTopics(){
+ const tl=topicList();
+ $('topics').innerHTML=`<button class="tp${cur?'':' on'}" data-t="">كل الفوائد <span>${ar(notes.length)}</span></button>`+tl.map(([t,c])=>`<button class="tp${cur===t?' on':''}" data-t="${esc(t)}">${esc(t)} <span>${ar(c)}</span></button>`).join('');
+ $('tdl').innerHTML=[...new Set([...tl.map(x=>x[0]),...SUGGEST])].map(t=>`<option value="${esc(t)}">`).join('');
+ const srcs=new Set(notes.map(n=>n.src).filter(Boolean));
+ $('stats').innerHTML=`<span><b>${ar(notes.length)}</b> فائدة</span><span><b>${ar(tl.filter(x=>x[1]).length)}</b> باباً</span><span><b>${ar(srcs.size)}</b> مصدراً</span>`;
+}
+function renderList(){
+ const r=filtered(),ts=terms();
+ $('ttl').textContent=cur||'كل الفوائد';
+ $('msg').textContent=q?`${ar(r.length)} نتيجة لـ «${q}»`:'';
+ if(!notes.length){$('list').innerHTML=`<div class="empty"><h3>الكناشة فارغة</h3><p>أضف أول فائدة، واختر لها باباً من الأبواب المقترحة أو اكتب باباً جديداً. كل ما تضيفه يُحفظ لك ويبقى عند عودتك.</p><button class="btn p" data-act="new">+ أضف أول فائدة</button></div>`;return}
+ if(!r.length){$('list').innerHTML=`<div class="empty"><h3>لا نتائج</h3><p>جرّب كلمة أخرى، أو ابحث في كل الأبواب.</p>${cur?'<button class="btn" data-t="">البحث في كل الأبواب</button>':''}</div>`;return}
+ $('list').innerHTML=r.map(n=>{
+  const long=n.text.length>520&&!open.has(n.id)&&!ts.length;
+  return `<article class="note${n.pin?' pin':''}" data-id="${esc(n.id)}">
+  <div class="nh">${n.title?`<h3 class="nt">${hl(n.title,ts)}</h3>`:'<span style="flex:1"></span>'}<button class="ntp" data-t="${esc(n.topic)}">${hl(n.topic,ts)}</button></div>
+  <div class="nb${long?' cut':''}">${hl(n.text,ts)}</div>${long?'<button class="more" data-act="more">عرض الفائدة كاملة</button>':''}
+  ${n.src||n.pg?`<div class="src">المصدر: ${hl(n.src,ts)}${n.pg?' — '+hl(n.pg,ts):''}</div>`:''}
+  ${(n.tags||[]).length?`<div class="tags">${n.tags.map(t=>`<button class="tag" data-tag="${esc(t)}"># ${hl(t,ts)}</button>`).join('')}</div>`:''}
+  <div class="acts"><button data-act="pin">${n.pin?'★ إلغاء التثبيت':'☆ تثبيت'}</button><button data-act="copy">نسخ</button><button data-act="edit">تعديل</button><button data-act="del">حذف</button></div></article>`}).join('');
+}
+function render(){renderTopics();renderList()}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
+const asText=n=>[n.title&&('【'+n.title+'】'),n.text,(n.src||n.pg)&&('— '+[n.src,n.pg].filter(Boolean).join('، ')),n.tags?.length&&n.tags.map(t=>'#'+t).join(' ')].filter(Boolean).join('\n');
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('نُسخ')}catch{toast('تعذّر النسخ')}}
+
+function openDlg(id){$(id).classList.add('open');setTimeout(()=>$(id).querySelector('textarea,input,button')?.focus(),30)}
+function closeDlg(){document.querySelectorAll('.dlg.open').forEach(d=>d.classList.remove('open'));editId=null}
+function openEditor(n){
+ editId=n?.id||null;$('edT').textContent=n?'تعديل الفائدة':'فائدة جديدة';
+ $('fText').value=n?.text||'';$('fTitle').value=n?.title||'';$('fSrc').value=n?.src||'';$('fPg').value=n?.pg||'';
+ $('fTopic').value=n?.topic||cur||'';$('fTags').value=(n?.tags||[]).join('، ');$('fPin').checked=!!n?.pin;openDlg('ed');
+}
+function renderMg(){
+ $('mgL').innerHTML=topicList().map(([t,c])=>`<div class="mrow" data-t="${esc(t)}"><input value="${esc(t)}" aria-label="اسم الباب"><small>${ar(c)}</small><button data-mg="ren">حفظ</button>${c?'':'<button data-mg="del">حذف</button>'}</div>`).join('')||'<p style="color:var(--mute)">لا أبواب بعد.</p>'+`<button class="btn" data-mg="seed">إضافة الأبواب المقترحة</button>`;
+}
+
+/* ---------- storage ---------- */
+async function initStore(){
+ let db=null,uid=null;
+ try{db=await claude.use('db');const u=await claude.use('user');uid=db&&u?await u.id():null}catch{db=null}
+ if(db&&uid){
+  const base='data/users/'+uid,tbase=base+'/lists/topics';
+  let got=false;const tm=setTimeout(()=>{if(!got)$('list').innerHTML='<div class="empty"><p>يتأخر التحميل… تحقّق من الاتصال.</p></div>'},10000);
+  db.collection(base).onSnapshot(s=>{got=true;clearTimeout(tm);notes=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{clearTimeout(tm);$('list').innerHTML='<div class="empty"><p>تعذّر فتح الكناشة. أعد تحميل الصفحة.</p></div>'});
+  db.collection(tbase).onSnapshot(s=>{topicDocs=s.docs.map(d=>({id:d.id,...d.data()}));renderTopics();if($('mg').classList.contains('open'))renderMg()},()=>{});
+  return{
+   save:(id,o)=>db.doc(base+'/'+id).set(o),
+   del:id=>db.doc(base+'/'+id).delete(),
+   addT:name=>db.doc(tbase+'/'+tid(name)).set({name}),
+   delT:name=>{const t=topicDocs.find(x=>x.name===name);return t?db.doc(tbase+'/'+t.id).delete():null}
+  };
+ }
+ // fallback: this browser only
+ $('msg').textContent='تُحفظ فوائدك في هذا المتصفح على هذا الجهاز. احفظ نسخة احتياطية بين حين وآخر.';
+ const K='kunnasha.v1';let S={notes:{},topics:{}};try{S=JSON.parse(localStorage.getItem(K))||S}catch{}
+ $('expBtn').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kunnasha-'+new Date().toLocaleDateString('en-CA')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+ $('impF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.notes)throw 0;Object.assign(S.notes,d.notes);Object.assign(S.topics,d.topics||{});flush();toast('استُعيدت '+ar(Object.keys(d.notes).length)+' فائدة')}catch{toast('الملف غير صالح')}e.target.value=''};
+ const flush=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}notes=Object.values(S.notes);topicDocs=Object.values(S.topics);render();if($('mg').classList.contains('open'))renderMg()};
+ flush();
+ return{save:async(id,o)=>{S.notes[id]={id,...o};flush()},del:async id=>{delete S.notes[id];flush()},addT:async n=>{S.topics[tid(n)]={name:n};flush()},delT:async n=>{delete S.topics[tid(n)];flush()}};
+}
+const tid=n=>'t'+[...n].map(c=>c.charCodeAt(0).toString(36)).join('').slice(0,120);
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const clean=n=>{const o={...n};delete o.id;return o};
+
+/* ---------- events ---------- */
+$('addBtn').onclick=()=>openEditor();
+$('q').addEventListener('input',e=>{q=e.target.value.trim();$('clr').style.display=q?'block':'none';renderList()});
+$('clr').onclick=()=>{$('q').value='';q='';$('clr').style.display='none';renderList();$('q').focus()};
+$('sort').onchange=e=>{sort=e.target.value;renderList()};
+$('favBtn').onclick=e=>{fav=!fav;e.currentTarget.setAttribute('aria-pressed',fav);renderList()};
+$('copyAll').onclick=()=>{const r=filtered();if(!r.length)return toast('لا شيء للنسخ');const g={};r.forEach(n=>(g[n.topic]??=[]).push(n));copy(Object.entries(g).map(([t,a])=>'## '+t+'\n\n'+a.map(asText).join('\n\n')).join('\n\n\n'))};
+$('mgBtn').onclick=()=>{renderMg();openDlg('mg')};
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.hasAttribute('data-close')||b.closest('[data-close]'))return closeDlg();
+ if(b.dataset.t!==undefined&&!b.closest('.mrow')){cur=b.dataset.t;render();if(innerWidth<820)$('ttl').scrollIntoView({block:'start'});return}
+ if(b.dataset.tag){$('q').value=b.dataset.tag;q=b.dataset.tag;$('clr').style.display='block';cur='';render();return}
+ const a=b.dataset.act;
+ if(a==='new')return openEditor();
+ const art=b.closest('.note'),n=art&&notes.find(x=>x.id===art.dataset.id);
+ if(n){
+  if(a==='more'){open.add(n.id);renderList()}
+  if(a==='copy')copy(asText(n));
+  if(a==='edit')openEditor(n);
+  if(a==='pin')store.save(n.id,{...clean(n),pin:!n.pin,updated:Date.now()});
+  if(a==='del'){delId=n.id;openDlg('cf')}
+ }
+ const m=b.dataset.mg;
+ if(m==='seed'){for(const t of SUGGEST)await store.addT(t);toast('أُضيفت الأبواب')}
+ if(m==='ren'){const row=b.closest('.mrow'),old=row.dataset.t,nw=row.querySelector('input').value.trim();if(!nw||nw===old)return;
+  for(const x of notes.filter(x=>x.topic===old))await store.save(x.id,{...clean(x),topic:nw});
+  if(topicDocs.some(t=>t.name===old)){await store.delT(old);await store.addT(nw)}
+  if(cur===old)cur=nw;toast('غُيِّر اسم الباب')}
+ if(m==='del'){await store.delT(b.closest('.mrow').dataset.t);toast('حُذف الباب')}
+});
+$('newTB').onclick=async()=>{const v=$('newT').value.trim();if(!v)return;await store.addT(v);$('newT').value=''};
+$('cfY').onclick=async()=>{if(delId)await store.del(delId);delId=null;closeDlg();toast('حُذفت الفائدة')};
+$('edF').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const text=$('fText').value.trim(),topic=$('fTopic').value.trim()||'فوائد متفرقة';if(!text)return;
+ const prev=editId&&notes.find(x=>x.id===editId);
+ const o={text,title:$('fTitle').value.trim(),src:$('fSrc').value.trim(),pg:$('fPg').value.trim(),topic,
+  tags:$('fTags').value.split(/[،,]/).map(s=>s.trim().replace(/^#/,'')).filter(Boolean),pin:$('fPin').checked,
+  created:prev?.created||Date.now(),updated:Date.now()};
+ const id=editId||nid();
+ try{await store.save(id,o);closeDlg();toast(prev?'حُفظ التعديل':'قُيِّدت الفائدة')}catch{toast('تعذّر الحفظ، حاول مجدداً')}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg();if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}});
+document.querySelectorAll('.dlg').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)closeDlg()}));
+addEventListener('claude:export',e=>e.detail.setRows('#list',filtered().map(n=>({'الباب':n.topic,'العنوان':n.title||'','الفائدة':n.text,'المصدر':[n.src,n.pg].filter(Boolean).join('، '),'الوسوم':(n.tags||[]).join('، '),'مثبّتة':n.pin?'نعم':''}))));
+
+/* keep an unsaved draft across reloads */
+const hot=window.claude?.hot;
+hot?.snapshot(()=>$('ed').classList.contains('open')?{d:{id:editId,text:$('fText').value,title:$('fTitle').value,src:$('fSrc').value,pg:$('fPg').value,topic:$('fTopic').value,tags:$('fTags').value,pin:$('fPin').checked}}:{});
+const boot=async d=>{store=await initStore();if(d?.d){const x=d.d;openEditor(x.id?notes.find(n=>n.id===x.id)||null:null);editId=x.id;$('fText').value=x.text;$('fTitle').value=x.title;$('fSrc').value=x.src;$('fPg').value=x.pg;$('fTopic').value=x.topic;$('fTags').value=x.tags;$('fPin').checked=x.pin}};
+hot?.ready?hot.ready(boot):boot(hot?.data??{});
+}
+</script>
+</body>
+</html>
