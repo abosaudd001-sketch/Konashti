@@ -174,6 +174,7 @@ const CLS={'ا':'[اأإآٱء]','ي':'[يىئ]','ه':'[هة]','و':'[وؤ]'};
 const reEsc=c=>c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const ar=n=>Number(n).toLocaleString('ar-EG');
 
+let priv=null,privNotes=[],privOpen=false,refresh=()=>{};
 let notes=[],fileNotes=[],topicDocs=[],cur='',q='',fav=false,sort='new',editId=null,delId=null,open=new Set();
 let store=null;
 
@@ -186,6 +187,7 @@ function hl(text,ts){
 function topicList(){
  const m=new Map();topicDocs.forEach(t=>m.set(t.name,0));
  notes.forEach(n=>m.set(n.topic,(m.get(n.topic)||0)+1));
+ if(priv&&!privOpen&&!m.has(priv.topic))m.set(priv.topic,-1);
  return [...m].sort((a,b)=>a[0].localeCompare(b[0],'ar'));
 }
 function filtered(){
@@ -197,7 +199,7 @@ function filtered(){
 }
 function renderTopics(){
  const tl=topicList();
- $('topics').innerHTML=`<button class="tp${cur?'':' on'}" data-t="">كل الفوائد <span>${ar(notes.length)}</span></button>`+tl.map(([t,c])=>`<button class="tp${cur===t?' on':''}" data-t="${esc(t)}">${esc(t)} <span>${ar(c)}</span></button>`).join('');
+ $('topics').innerHTML=`<button class="tp${cur?'':' on'}" data-t="">كل الفوائد <span>${ar(notes.length)}</span></button>`+tl.map(([t,c])=>`<button class="tp${cur===t?' on':''}" data-t="${esc(t)}">${esc(t)} <span>${c<0?'مقفل':ar(c)}</span></button>`).join('');
  $('tdl').innerHTML=[...new Set([...tl.map(x=>x[0]),...SUGGEST])].map(t=>`<option value="${esc(t)}">`).join('');
  const srcs=new Set(notes.map(n=>n.src).filter(Boolean));
  $('stats').innerHTML=`<span><b>${ar(notes.length)}</b> فائدة</span><span><b>${ar(tl.filter(x=>x[1]).length)}</b> باباً</span><span><b>${ar(srcs.size)}</b> مصدراً</span>`;
@@ -206,6 +208,10 @@ function renderList(){
  const r=filtered(),ts=terms();
  $('ttl').textContent=cur||'كل الفوائد';
  $('msg').textContent=q?`${ar(r.length)} نتيجة لـ «${q}»`:'';
+ if(priv&&cur===priv.topic){
+  if(!privOpen){$('list').innerHTML=`<div class="empty"><h3>قسم مقفل</h3><p>اكتب الرمز لفتح «${esc(priv.topic)}».</p><form id="unl" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="الرمز" style="min-height:46px;width:10em;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:18px;text-align:center;background:var(--bg)"><button class="btn p">فتح</button></form><p id="unlMsg" style="margin:12px 0 0"></p></div>`;setTimeout(()=>$('pin')?.focus(),30);return}
+  $('msg').innerHTML='هذا القسم مقفل عن غيرك. <button class="more" data-act="lock">أقفله الآن</button>';
+ }
  if(!notes.length){$('list').innerHTML=`<div class="empty"><h3>الكناشة فارغة</h3><p>أضف أول فائدة، واختر لها باباً من الأبواب المقترحة أو اكتب باباً جديداً. كل ما تضيفه يُحفظ لك ويبقى عند عودتك.</p><button class="btn p" data-act="new">+ أضف أول فائدة</button></div>`;return}
  if(!r.length){$('list').innerHTML=`<div class="empty"><h3>لا نتائج</h3><p>جرّب كلمة أخرى، أو ابحث في كل الأبواب.</p>${cur?'<button class="btn" data-t="">البحث في كل الأبواب</button>':''}</div>`;return}
  $('list').innerHTML=r.map(n=>{
@@ -254,8 +260,9 @@ async function initStore(){
  const K='kunnasha.v1';let S={notes:{},topics:{}};try{S=JSON.parse(localStorage.getItem(K))||S}catch{}
  $('expBtn').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kunnasha-'+new Date().toLocaleDateString('en-CA')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
  $('impF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.notes)throw 0;Object.assign(S.notes,d.notes);Object.assign(S.topics,d.topics||{});flush();toast('استُعيدت '+ar(Object.keys(d.notes).length)+' فائدة')}catch{toast('الملف غير صالح')}e.target.value=''};
- const flush=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}notes=[...fileNotes,...Object.values(S.notes)];topicDocs=Object.values(S.topics);render();if($('mg').classList.contains('open'))renderMg()};
- flush();
+ const flush=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}notes=[...fileNotes,...privNotes,...Object.values(S.notes)];topicDocs=Object.values(S.topics);render();if($('mg').classList.contains('open'))renderMg()};
+ flush();refresh=flush;
+ fetch('private.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(p=>{if(p&&p.data){priv=p;flush()}}).catch(()=>{});
  fetch('notes.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.notes)){fileNotes=d.notes.map(n=>({...n,id:'f-'+n.id,file:true,tags:n.tags||[],created:n.created||0}));flush()}}).catch(()=>{});
  return{save:async(id,o)=>{S.notes[id]={id,...o};flush()},del:async id=>{delete S.notes[id];flush()},addT:async n=>{S.topics[tid(n)]={name:n};flush()},delT:async n=>{delete S.topics[tid(n)];flush()}};
 }
@@ -278,6 +285,7 @@ document.addEventListener('click',async e=>{
  if(b.dataset.tag){$('q').value=b.dataset.tag;q=b.dataset.tag;$('clr').style.display='block';cur='';render();return}
  const a=b.dataset.act;
  if(a==='new')return openEditor();
+ if(a==='lock'){privOpen=false;privNotes=[];refresh();return}
  const art=b.closest('.note'),n=art&&notes.find(x=>x.id===art.dataset.id);
  if(n){
   if(a==='more'){open.add(n.id);renderList()}
@@ -305,6 +313,18 @@ $('edF').addEventListener('submit',async e=>{
   created:prev?.created||Date.now(),updated:Date.now()};
  const id=editId||nid();
  try{await store.save(id,o);closeDlg();toast(prev?'حُفظ التعديل':'قُيِّدت الفائدة')}catch{toast('تعذّر الحفظ، حاول مجدداً')}
+});
+async function unlock(code){
+ const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+ const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b(priv.salt),iterations:priv.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+ return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(priv.iv)},key,b(priv.data))));
+}
+document.addEventListener('submit',async e=>{
+ if(e.target.id!=='unl')return;e.preventDefault();
+ const m=$('unlMsg');m.textContent='جارٍ الفتح…';
+ try{const d=await unlock($('pin').value.trim());privNotes=(d.notes||[]).map(n=>({...n,id:'p-'+n.id,file:true,topic:priv.topic,tags:n.tags||[],created:n.created||0}));privOpen=true;refresh();toast('فُتح القسم')}
+ catch{m.textContent='الرمز غير صحيح';$('pin').select()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg();if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}});
 document.querySelectorAll('.dlg').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)closeDlg()}));
