@@ -99,6 +99,7 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
    <button class="chip" id="favBtn" aria-pressed="false">★ المثبّتة</button>
    <select id="sort" aria-label="الترتيب"><option value="new">الأحدث أولاً</option><option value="old">الأقدم أولاً</option><option value="az">حسب العنوان</option><option value="src">حسب المصدر</option></select>
    <button class="chip" id="copyAll">نسخ الكل</button>
+   <button class="chip" id="admBtn">دخول المشرف</button>
    <button class="chip" id="expBtn">حفظ نسخة احتياطية</button>
    <label class="chip" style="display:inline-flex;align-items:center;cursor:pointer">استعادة نسخة<input type="file" id="impF" accept=".json,application/json" hidden></label>
   </div>
@@ -141,6 +142,7 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
   <datalist id="tdl"></datalist>
   <label class="f"><span>وسوم (افصل بينها بفاصلة)</span><input id="fTags" placeholder="الصبر، الشكر"></label>
   <label class="ck"><input type="checkbox" id="fPin"> تثبيت في أعلى الكناشة</label>
+  <label class="ck" id="pubRow" hidden><input type="checkbox" id="fPub" checked> نشرها في الكناشة (يراها الزوار)</label>
   <div class="ft"><button class="btn p" type="submit">حفظ</button><button class="btn" type="button" data-close>إلغاء</button></div>
  </form>
 </div>
@@ -161,6 +163,15 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
   <div class="ft"><button class="btn d" id="cfY">احذف</button><button class="btn" data-close>إلغاء</button></div>
  </div>
 </div>
+<div class="dlg" id="ad" role="dialog" aria-modal="true" aria-labelledby="adT">
+ <form class="box" id="adF" style="width:min(520px,100%)">
+  <h3 id="adT">دخول المشرف</h3>
+  <p style="color:var(--mute);margin:0 0 12px;font-size:15px">ضع مفتاح GitHub الذي أنشأته للكناشة. يُحفظ في هذا الجهاز وحده، وبه تظهر لك أزرار التعديل والحذف على الفوائد المنشورة.</p>
+  <label class="f"><span>مفتاح GitHub</span><input id="adTok" type="password" autocomplete="off" spellcheck="false" dir="ltr" placeholder="github_pat_…"></label>
+  <p id="adMsg" style="margin:0 0 8px;font-size:14px"></p>
+  <div class="ft"><button class="btn p" type="submit">دخول</button><button class="btn d" type="button" id="adOut">خروج المشرف</button><button class="btn" type="button" data-close>إغلاق</button></div>
+ </form>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -174,7 +185,8 @@ const CLS={'ا':'[اأإآٱء]','ي':'[يىئ]','ه':'[هة]','و':'[وؤ]'};
 const reEsc=c=>c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const ar=n=>Number(n).toLocaleString('ar-EG');
 
-let priv=null,privNotes=[],privOpen=false,refresh=()=>{};
+let priv=null,privNotes=[],privOpen=false,privCode='',refresh=()=>{};
+let adm=null;try{adm=localStorage.getItem('kunnasha.gh')}catch{}
 let notes=[],fileNotes=[],topicDocs=[],cur='',q='',fav=false,sort='new',editId=null,delId=null,open=new Set();
 let store=null;
 
@@ -221,7 +233,7 @@ function renderList(){
   <div class="nb${long?' cut':''}">${hl(n.text,ts)}</div>${long?'<button class="more" data-act="more">عرض الفائدة كاملة</button>':''}
   ${n.src||n.pg?`<div class="src">المصدر: ${hl(n.src,ts)}${n.pg?' — '+hl(n.pg,ts):''}</div>`:''}
   ${(n.tags||[]).length?`<div class="tags">${n.tags.map(t=>`<button class="tag" data-tag="${esc(t)}"># ${hl(t,ts)}</button>`).join('')}</div>`:''}
-  <div class="acts">${n.file?'<span style="margin-inline-end:auto;font-size:13px;color:var(--mute);align-self:center">نشرها Claude</span><button data-act="copy">نسخ</button>':`<button data-act="pin">${n.pin?'★ إلغاء التثبيت':'☆ تثبيت'}</button><button data-act="copy">نسخ</button><button data-act="edit">تعديل</button><button data-act="del">حذف</button>`}</div></article>`}).join('');
+  <div class="acts">${n.file&&!adm?'<span style="margin-inline-end:auto;font-size:13px;color:var(--mute);align-self:center">نشرها Claude</span><button data-act="copy">نسخ</button>':`${n.file?'<span style="margin-inline-end:auto;font-size:13px;color:var(--acc);align-self:center">منشورة</span>':''}<button data-act="pin">${n.pin?'★ إلغاء التثبيت':'☆ تثبيت'}</button><button data-act="copy">نسخ</button><button data-act="edit">تعديل</button><button data-act="del">حذف</button>`}</div></article>`}).join('');
 }
 function render(){renderTopics();renderList()}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
@@ -231,7 +243,7 @@ async function copy(t){try{await navigator.clipboard.writeText(t);toast('نُس�
 function openDlg(id){$(id).classList.add('open');setTimeout(()=>$(id).querySelector('textarea,input,button')?.focus(),30)}
 function closeDlg(){document.querySelectorAll('.dlg.open').forEach(d=>d.classList.remove('open'));editId=null}
 function openEditor(n){
- editId=n?.id||null;$('edT').textContent=n?'تعديل الفائدة':'فائدة جديدة';
+ editId=n?.id||null;$('edT').textContent=n?'تعديل الفائدة':'فائدة جديدة';$('pubRow').hidden=!adm||!!n;
  $('fText').value=n?.text||'';$('fTitle').value=n?.title||'';$('fSrc').value=n?.src||'';$('fPg').value=n?.pg||'';
  $('fTopic').value=n?.topic||cur||'';$('fTags').value=(n?.tags||[]).join('، ');$('fPin').checked=!!n?.pin;openDlg('ed');
 }
@@ -263,7 +275,7 @@ async function initStore(){
  const flush=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}notes=[...fileNotes,...privNotes,...Object.values(S.notes)];topicDocs=Object.values(S.topics);render();if($('mg').classList.contains('open'))renderMg()};
  flush();refresh=flush;
  fetch('private.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(p=>{if(p&&p.data){priv=p;flush()}}).catch(()=>{});
- fetch('notes.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.notes)){fileNotes=d.notes.map(n=>({...n,id:'f-'+n.id,file:true,tags:n.tags||[],created:n.created||0}));flush()}}).catch(()=>{});
+ fetch('notes.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.notes)){setFile(d.notes);flush()}}).catch(()=>{});
  return{save:async(id,o)=>{S.notes[id]={id,...o};flush()},del:async id=>{delete S.notes[id];flush()},addT:async n=>{S.topics[tid(n)]={name:n};flush()},delT:async n=>{delete S.topics[tid(n)];flush()}};
 }
 const tid=n=>'t'+[...n].map(c=>c.charCodeAt(0).toString(36)).join('').slice(0,120);
@@ -291,19 +303,20 @@ document.addEventListener('click',async e=>{
   if(a==='more'){open.add(n.id);renderList()}
   if(a==='copy')copy(asText(n));
   if(a==='edit')openEditor(n);
-  if(a==='pin')store.save(n.id,{...clean(n),pin:!n.pin,updated:Date.now()});
+  if(a==='pin'){if(n.file)remote(n.id,'pin',x=>{x.pin=!x.pin},n.pin?'إلغاء تثبيت فائدة':'تثبيت فائدة');else store.save(n.id,{...clean(n),pin:!n.pin,updated:Date.now()})}
   if(a==='del'){delId=n.id;openDlg('cf')}
  }
  const m=b.dataset.mg;
  if(m==='seed'){for(const t of SUGGEST)await store.addT(t);toast('أُضيفت الأبواب')}
  if(m==='ren'){const row=b.closest('.mrow'),old=row.dataset.t,nw=row.querySelector('input').value.trim();if(!nw||nw===old)return;
-  for(const x of notes.filter(x=>x.topic===old))await store.save(x.id,{...clean(x),topic:nw});
+  for(const x of notes.filter(x=>x.topic===old&&!x.file))await store.save(x.id,{...clean(x),topic:nw});
+  if(adm&&fileNotes.some(x=>x.topic===old))await pubEdit(a=>a.forEach(x=>{if(x.topic===old)x.topic=nw}),'تغيير اسم الباب: '+nw).catch(()=>toast('تعذّر تغيير اسم الباب المنشور'));
   if(topicDocs.some(t=>t.name===old)){await store.delT(old);await store.addT(nw)}
   if(cur===old)cur=nw;toast('غُيِّر اسم الباب')}
  if(m==='del'){await store.delT(b.closest('.mrow').dataset.t);toast('حُذف الباب')}
 });
 $('newTB').onclick=async()=>{const v=$('newT').value.trim();if(!v)return;await store.addT(v);$('newT').value=''};
-$('cfY').onclick=async()=>{if(delId)await store.del(delId);delId=null;closeDlg();toast('حُذفت الفائدة')};
+$('cfY').onclick=async()=>{const id=delId;delId=null;closeDlg();if(!id)return;if(/^[fp]-/.test(id))remote(id,'del',null,'حذف فائدة');else{await store.del(id);toast('حُذفت الفائدة')}};
 $('edF').addEventListener('submit',async e=>{
  e.preventDefault();
  const text=$('fText').value.trim(),topic=$('fTopic').value.trim()||'فوائد متفرقة';if(!text)return;
@@ -311,19 +324,75 @@ $('edF').addEventListener('submit',async e=>{
  const o={text,title:$('fTitle').value.trim(),src:$('fSrc').value.trim(),pg:$('fPg').value.trim(),topic,
   tags:$('fTags').value.split(/[،,]/).map(s=>s.trim().replace(/^#/,'')).filter(Boolean),pin:$('fPin').checked,
   created:prev?.created||Date.now(),updated:Date.now()};
+ const isPriv=priv&&topic===priv.topic;
+ if(adm&&(/^[fp]-/.test(editId||'')||(!editId&&$('fPub').checked))){
+  if(isPriv&&!privOpen)return toast('افتح القسم المقفل أولاً');
+  const rec=x=>{x.title=o.title;x.text=o.text;x.src=o.src;x.pg=o.pg;x.topic=o.topic;x.tags=o.tags;if(o.pin)x.pin=true;else delete x.pin};
+  const eid=editId;closeDlg();
+  if(eid){const wasPriv=eid.startsWith('p-');
+   if(wasPriv===!!isPriv)return remote(eid,'edit',rec,'تعديل فائدة: '+(o.title||o.text.slice(0,30)));
+   return toast('لنقل فائدة بين القسم المقفل والعام احذفها وأضفها من جديد')}
+  return remote(null,'add',rec,'إضافة فائدة: '+(o.title||o.text.slice(0,30)),isPriv);
+ }
  const id=editId||nid();
  try{await store.save(id,o);closeDlg();toast(prev?'حُفظ التعديل':'قُيِّدت الفائدة')}catch{toast('تعذّر الحفظ، حاول مجدداً')}
 });
-async function unlock(code){
+/* ---------- admin: publish through GitHub ---------- */
+const REPO='abosaudd001-sketch/Konashti',API='https://api.github.com/repos/'+REPO+'/contents/';
+const by2b=by=>{let x='';for(let i=0;i<by.length;i+=0x8000)x+=String.fromCharCode(...by.subarray(i,i+0x8000));return btoa(x)};
+const b2by=s=>Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0));
+const ghH=()=>({Authorization:'Bearer '+adm,Accept:'application/vnd.github+json'});
+async function ghGet(p){const r=await fetch(API+p+'?ref=main&t='+Date.now(),{headers:ghH(),cache:'no-store'});if(!r.ok)throw r.status;const j=await r.json();return{sha:j.sha,text:new TextDecoder().decode(b2by(j.content))}}
+async function ghEdit(p,fn,msg){
+ for(let i=0;i<3;i++){const{sha,text}=await ghGet(p),out=await fn(text);
+  const r=await fetch(API+p,{method:'PUT',headers:ghH(),body:JSON.stringify({message:msg,content:by2b(new TextEncoder().encode(out)),sha,branch:'main'})});
+  if(r.ok)return out;if(r.status!==409)throw r.status}
+ throw 409;
+}
+function setFile(a){fileNotes=(a||[]).map(n=>({...n,id:'f-'+n.id,file:true,tags:n.tags||[],created:n.created||0}))}
+function setPriv(a){privNotes=(a||[]).map(n=>({...n,id:'p-'+n.id,file:true,topic:priv.topic,tags:n.tags||[],created:n.created||0}))}
+async function encryptWith(obj,code,topic,iter){
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt']);
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj))));
+ return{topic,iter,salt:by2b(salt),iv:by2b(iv),data:by2b(ct)};
+}
+async function pubEdit(fn,msg){const out=await ghEdit('notes.json',t=>{const d=JSON.parse(t);fn(d.notes);return JSON.stringify(d,null,1)+'\n'},msg);setFile(JSON.parse(out).notes);refresh()}
+async function privEdit(fn,msg){const out=await ghEdit('private.json',async t=>{const P=JSON.parse(t),d=await unlock(privCode,P);fn(d.notes);return JSON.stringify(await encryptWith(d,privCode,P.topic,P.iter),null,1)+'\n'},msg);priv=JSON.parse(out);setPriv((await unlock(privCode)).notes);refresh()}
+async function remote(id,kind,fn,msg,toPriv){
+ const isP=id?id.startsWith('p-'):!!toPriv,raw=id&&id.slice(2);
+ if(isP&&!privOpen)return toast('افتح القسم المقفل أولاً');
+ toast('جارٍ النشر…');
+ try{
+  await (isP?privEdit:pubEdit)(a=>{
+   if(kind==='add'){const x={id:String(Math.max(0,...a.map(n=>+n.id||0))+1),title:'',text:'',src:'',pg:'',topic:'',tags:[],created:Date.now()};fn(x);a.push(x);return}
+   const i=a.findIndex(n=>String(n.id)===raw);if(i<0)throw 'gone';
+   if(kind==='del')a.splice(i,1);else fn(a[i]);
+  },msg);
+  toast(kind==='del'?'حُذفت، وتختفي عند الزوار خلال دقيقة':'نُشر، ويظهر للزوار خلال دقيقة');
+ }catch(e){toast(e===401||e===403?'المفتاح غير صالح أو لا يملك صلاحية الكتابة':e==='gone'?'لم أجد الفائدة، حدّث الصفحة':'تعذّر النشر، حاول مجدداً')}
+}
+function admUI(){$('admBtn').textContent=adm?'المشرف ✓':'دخول المشرف';$('pubRow').hidden=!adm;$('adOut').hidden=!adm}
+$('admBtn').onclick=()=>{$('adTok').value='';$('adMsg').textContent=adm?'أنت داخل الآن بوضع المشرف.':'';admUI();openDlg('ad')};
+$('adOut').onclick=()=>{adm=null;try{localStorage.removeItem('kunnasha.gh')}catch{}admUI();closeDlg();renderList();toast('خرجت من وضع المشرف')};
+$('adF').addEventListener('submit',async e=>{
+ e.preventDefault();const t=$('adTok').value.trim();if(!t)return;$('adMsg').textContent='جارٍ التحقق…';
+ const old=adm;adm=t;
+ try{await ghGet('notes.json');try{localStorage.setItem('kunnasha.gh',t)}catch{}admUI();closeDlg();renderList();toast('دخلت بوضع المشرف')}
+ catch(err){adm=old;$('adMsg').textContent=err===401?'المفتاح غير صحيح.':err===404||err===403?'المفتاح لا يصل إلى مستودع Konashti.':'تعذّر التحقق، تأكد من الاتصال.'}
+});
+admUI();
+async function unlock(code,P=priv){
  const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
- const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b(priv.salt),iterations:priv.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
- return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(priv.iv)},key,b(priv.data))));
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b(P.salt),iterations:P.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+ return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(P.iv)},key,b(P.data))));
 }
 document.addEventListener('submit',async e=>{
  if(e.target.id!=='unl')return;e.preventDefault();
  const m=$('unlMsg');m.textContent='جارٍ الفتح…';
- try{const d=await unlock($('pin').value.trim());privNotes=(d.notes||[]).map(n=>({...n,id:'p-'+n.id,file:true,topic:priv.topic,tags:n.tags||[],created:n.created||0}));privOpen=true;refresh();toast('فُتح القسم')}
+ try{const c=$('pin').value.trim(),d=await unlock(c);setPriv(d.notes);privCode=c;privOpen=true;refresh();toast('فُتح القسم')}
  catch{m.textContent='الرمز غير صحيح';$('pin').select()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg();if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}});
