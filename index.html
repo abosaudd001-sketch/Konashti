@@ -32,6 +32,9 @@ h1{font:700 clamp(34px,6vw,50px)/1.05 Amiri,serif;margin:0}
 .sbox input{width:100%;min-height:54px;border-radius:14px;border:0;padding:0 48px 0 16px;font-size:17px;background:#fff;color:#1d1619}
 .sbox svg{position:absolute;right:15px;top:15px;width:24px;height:24px;color:#7a2538}
 .sbox .clr{position:absolute;left:8px;top:6px;width:42px;height:42px;border:0;background:none;color:#7a2538;font-size:22px;display:none}
+.secs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+.secs button{min-height:44px;padding:0 18px;border-radius:30px;border:1px solid rgb(255 255 255/.45);background:none;color:#fff;font-size:15.5px;font-weight:500}
+.secs button[aria-selected=true]{background:#fff;color:var(--band);border-color:#fff}
 .stats{display:flex;gap:18px;flex-wrap:wrap;color:#f0d3db;font-size:14px;padding-bottom:14px}
 .stats b{color:#fff;font-size:18px}
 </style>
@@ -46,6 +49,7 @@ h1{font:700 clamp(34px,6vw,50px)/1.05 Amiri,serif;margin:0}
    <input id="q" type="search" placeholder="ابحث في الفوائد: كلمة، مصدر، وسم…" aria-label="البحث في الفوائد" autocomplete="off">
    <button class="clr" id="clr" aria-label="مسح البحث">×</button>
   </div>
+  <div class="secs" role="tablist" aria-label="أقسام الكناشة"><button role="tab" id="secMain" data-sec="main">الكناشة</button><button role="tab" id="secBook" data-sec="book">فوائد الملف</button></div>
   <div class="stats" id="stats"></div>
  </div>
 </header>
@@ -71,6 +75,13 @@ aside h2 button{border:0;background:none;color:var(--acc);font-size:14px;min-hei
 .nt{font:700 22px/1.3 Amiri,serif;margin:0;flex:1}
 .ntp{font-size:13px;color:var(--acc);border:0;background:none;padding:0;font-weight:600}
 .nb{font:19px/1.95 Amiri,serif;white-space:pre-wrap;margin:6px 0 8px;overflow-wrap:anywhere}
+.poem{display:grid;grid-template-columns:auto minmax(0,max-content) minmax(0,max-content);justify-content:center;gap:.1em 2.4em;margin:.6em 0;white-space:normal}
+.bayt{display:contents}
+.bayt span{text-align:justify;text-align-last:justify}
+.bayt i{font-style:normal;color:var(--mute);font-size:.8em;padding-top:.3em;margin-inline-end:-1.4em}
+@media(max-width:600px){.poem{grid-template-columns:auto minmax(0,max-content);gap:0 .6em}.bayt span:first-of-type{margin-inline-end:2.2em}.bayt span:last-of-type{grid-column:2;margin-inline-start:2.2em;margin-bottom:.35em}}
+@media(max-width:600px){.bar h2{flex-basis:100%}}
+.sectag{font-size:12px;border-radius:20px;padding:1px 9px;background:var(--line);color:var(--mute);margin-inline-start:8px}
 .nb.cut{max-height:15.6em;overflow:hidden;-webkit-mask:linear-gradient(#000 70%,transparent)}
 .more{border:0;background:none;color:var(--acc);padding:0;min-height:36px;font-size:14px}
 .src{color:var(--mute);font-size:14px;border-top:1px dashed var(--line);padding-top:8px;margin-top:6px}
@@ -187,6 +198,7 @@ const ar=n=>Number(n).toLocaleString('ar-EG');
 
 let priv=null,privNotes=[],privOpen=false,privCode='',refresh=()=>{};
 let adm=null;try{adm=localStorage.getItem('kunnasha.gh')}catch{}
+let sec='main',both=false,bookNotes=[],mainNotes=[];try{if(localStorage.getItem('kunnasha.sec')==='book')sec='book'}catch{}
 let notes=[],fileNotes=[],topicDocs=[],cur='',q='',fav=false,sort='new',editId=null,delId=null,open=new Set();
 let store=null;
 
@@ -197,14 +209,29 @@ function hl(text,ts){
  return text.split(re).map((p,i)=>i%2?'<mark>'+esc(p)+'</mark>':esc(p)).join('');
 }
 function topicList(){
- const m=new Map();topicDocs.forEach(t=>m.set(t.name,0));
+ const m=new Map();if(sec==='main')topicDocs.forEach(t=>m.set(t.name,0));
  notes.forEach(n=>m.set(n.topic,(m.get(n.topic)||0)+1));
- if(priv&&!privOpen&&!m.has(priv.topic))m.set(priv.topic,-1);
+ if(sec==='main'&&priv&&!privOpen&&!m.has(priv.topic))m.set(priv.topic,-1);
  return [...m].sort((a,b)=>a[0].localeCompare(b[0],'ar'));
 }
+const VS=/^(.{6,80}?)\s(?:\.\.\.|…|\*\*\*)\s(.{6,80})$/;
+function body(t,ts){
+ const L=String(t||'').split('\n');let o='',inP=false;
+ L.forEach((l,i)=>{const s=l.replace(/ـ+/g,'').trim(),m=s.length<170&&s.match(VS);
+  if(m){let a=m[1],num='';const k=a.match(/^([\d٠-٩]+[.)-])\s*/);if(k){num=k[1];a=a.slice(k[0].length)}
+   if(!inP){o+='<div class="poem">';inP=true}
+   o+=`<div class="bayt"><i>${esc(num)}</i><span>${hl(a,ts)}</span><span>${hl(m[2],ts)}</span></div>`}
+  else{if(inP){o+='</div>';inP=false;if(!s)return}o+=hl(l,ts)+(i<L.length-1?'\n':'')}});
+ if(inP)o+='</div>';return o;
+}
+function setBook(a){bookNotes=(a||[]).map(n=>({...n,id:'b-'+n.id,file:true,sec:'book',tags:n.tags||[],created:n.created||0}))}
+const allNotes=()=>[...mainNotes,...bookNotes];
+function setSec(s){sec=s;cur='';try{localStorage.setItem('kunnasha.sec',s)}catch{}notes=s==='book'?bookNotes:mainNotes;
+ $('secMain').setAttribute('aria-selected',s==='main');$('secBook').setAttribute('aria-selected',s==='book');render()}
 function filtered(){
  const ts=terms();
- let r=notes.filter(n=>(!cur||n.topic===cur)&&(!fav||n.pin));
+ const pool=both&&ts.length?[...mainNotes,...bookNotes]:notes;
+ let r=pool.filter(n=>((both&&ts.length)||!cur||n.topic===cur)&&(!fav||n.pin));
  if(ts.length)r=r.filter(n=>{const h=norm([n.title,n.text,n.src,n.pg,n.topic,(n.tags||[]).join(' ')].join(' '));return ts.every(t=>h.includes(t))});
  const by={new:(a,b)=>b.created-a.created,old:(a,b)=>a.created-b.created,az:(a,b)=>(a.title||a.text).localeCompare(b.title||b.text,'ar'),src:(a,b)=>(a.src||'ي').localeCompare(b.src||'ي','ar')}[sort];
  return r.sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||by(a,b));
@@ -219,18 +246,19 @@ function renderTopics(){
 function renderList(){
  const r=filtered(),ts=terms();
  $('ttl').textContent=cur||'كل الفوائد';
- $('msg').textContent=q?`${ar(r.length)} نتيجة لـ «${q}»`:'';
- if(priv&&cur===priv.topic){
+ $('msg').innerHTML=q?`${ar(r.length)} نتيجة لـ «${esc(q)}» <button class="more" data-act="both">${both?'ابحث في هذا القسم وحده':'ابحث في القسمين معاً'}</button>`:'';
+ if(sec==='main'&&priv&&cur===priv.topic&&!(both&&q)){
   if(!privOpen){$('list').innerHTML=`<div class="empty"><h3>قسم مقفل</h3><p>اكتب الرمز لفتح «${esc(priv.topic)}».</p><form id="unl" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="الرمز" style="min-height:46px;width:10em;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:18px;text-align:center;background:var(--bg)"><button class="btn p">فتح</button></form><p id="unlMsg" style="margin:12px 0 0"></p></div>`;setTimeout(()=>$('pin')?.focus(),30);return}
   $('msg').innerHTML='هذا القسم مقفل عن غيرك. <button class="more" data-act="lock">أقفله الآن</button>';
  }
+ if(!notes.length&&sec==='book'){$('list').innerHTML='<div class="empty"><h3>فوائد الملف</h3><p>لم تُنقل فوائد الملف بعد.</p></div>';return}
  if(!notes.length){$('list').innerHTML=`<div class="empty"><h3>الكناشة فارغة</h3><p>أضف أول فائدة، واختر لها باباً من الأبواب المقترحة أو اكتب باباً جديداً. كل ما تضيفه يُحفظ لك ويبقى عند عودتك.</p><button class="btn p" data-act="new">+ أضف أول فائدة</button></div>`;return}
  if(!r.length){$('list').innerHTML=`<div class="empty"><h3>لا نتائج</h3><p>جرّب كلمة أخرى، أو ابحث في كل الأبواب.</p>${cur?'<button class="btn" data-t="">البحث في كل الأبواب</button>':''}</div>`;return}
  $('list').innerHTML=r.map(n=>{
   const long=n.text.length>520&&!open.has(n.id)&&!ts.length;
   return `<article class="note${n.pin?' pin':''}" data-id="${esc(n.id)}">
-  <div class="nh">${n.title?`<h3 class="nt">${hl(n.title,ts)}</h3>`:'<span style="flex:1"></span>'}<button class="ntp" data-t="${esc(n.topic)}">${hl(n.topic,ts)}</button></div>
-  <div class="nb${long?' cut':''}">${hl(n.text,ts)}</div>${long?'<button class="more" data-act="more">عرض الفائدة كاملة</button>':''}
+  <div class="nh">${n.title?`<h3 class="nt">${hl(n.title,ts)}</h3>`:'<span style="flex:1"></span>'}<button class="ntp" data-t="${esc(n.topic)}">${hl(n.topic,ts)}</button>${both&&ts.length&&n.sec!==sec?`<span class="sectag">${n.sec==='book'?'فوائد الملف':'الكناشة'}</span>`:''}</div>
+  <div class="nb${long?' cut':''}">${body(n.text,ts)}</div>${long?'<button class="more" data-act="more">عرض الفائدة كاملة</button>':''}
   ${n.src||n.pg?`<div class="src">المصدر: ${hl(n.src,ts)}${n.pg?' — '+hl(n.pg,ts):''}</div>`:''}
   ${(n.tags||[]).length?`<div class="tags">${n.tags.map(t=>`<button class="tag" data-tag="${esc(t)}"># ${hl(t,ts)}</button>`).join('')}</div>`:''}
   <div class="acts">${n.file&&!adm?'<span style="margin-inline-end:auto;font-size:13px;color:var(--mute);align-self:center">نشرها Claude</span><button data-act="copy">نسخ</button>':`${n.file?'<span style="margin-inline-end:auto;font-size:13px;color:var(--acc);align-self:center">منشورة</span>':''}<button data-act="pin">${n.pin?'★ إلغاء التثبيت':'☆ تثبيت'}</button><button data-act="copy">نسخ</button><button data-act="edit">تعديل</button><button data-act="del">حذف</button>`}</div></article>`}).join('');
@@ -272,9 +300,10 @@ async function initStore(){
  const K='kunnasha.v1';let S={notes:{},topics:{}};try{S=JSON.parse(localStorage.getItem(K))||S}catch{}
  $('expBtn').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kunnasha-'+new Date().toLocaleDateString('en-CA')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
  $('impF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.notes)throw 0;Object.assign(S.notes,d.notes);Object.assign(S.topics,d.topics||{});flush();toast('استُعيدت '+ar(Object.keys(d.notes).length)+' فائدة')}catch{toast('الملف غير صالح')}e.target.value=''};
- const flush=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}notes=[...fileNotes,...privNotes,...Object.values(S.notes)];topicDocs=Object.values(S.topics);render();if($('mg').classList.contains('open'))renderMg()};
+ const flush=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}mainNotes=[...fileNotes,...privNotes,...Object.values(S.notes)];notes=sec==='book'?bookNotes:mainNotes;topicDocs=Object.values(S.topics);render();if($('mg').classList.contains('open'))renderMg()};
  flush();refresh=flush;
  fetch('private.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(p=>{if(p&&p.data){priv=p;flush()}}).catch(()=>{});
+ fetch('file-notes.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.notes)){setBook(d.notes);flush()}}).catch(()=>{});
  fetch('notes.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.notes)){setFile(d.notes);flush()}}).catch(()=>{});
  return{save:async(id,o)=>{S.notes[id]={id,...o};flush()},del:async id=>{delete S.notes[id];flush()},addT:async n=>{S.topics[tid(n)]={name:n};flush()},delT:async n=>{delete S.topics[tid(n)];flush()}};
 }
@@ -289,6 +318,8 @@ $('clr').onclick=()=>{$('q').value='';q='';$('clr').style.display='none';renderL
 $('sort').onchange=e=>{sort=e.target.value;renderList()};
 $('favBtn').onclick=e=>{fav=!fav;e.currentTarget.setAttribute('aria-pressed',fav);renderList()};
 $('copyAll').onclick=()=>{const r=filtered();if(!r.length)return toast('لا شيء للنسخ');const g={};r.forEach(n=>(g[n.topic]??=[]).push(n));copy(Object.entries(g).map(([t,a])=>'## '+t+'\n\n'+a.map(asText).join('\n\n')).join('\n\n\n'))};
+document.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>setSec(b.dataset.sec));
+$('secMain').setAttribute('aria-selected',sec==='main');$('secBook').setAttribute('aria-selected',sec==='book');
 $('mgBtn').onclick=()=>{renderMg();openDlg('mg')};
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -297,8 +328,9 @@ document.addEventListener('click',async e=>{
  if(b.dataset.tag){$('q').value=b.dataset.tag;q=b.dataset.tag;$('clr').style.display='block';cur='';render();return}
  const a=b.dataset.act;
  if(a==='new')return openEditor();
+ if(a==='both'){both=!both;renderList();return}
  if(a==='lock'){privOpen=false;privNotes=[];refresh();return}
- const art=b.closest('.note'),n=art&&notes.find(x=>x.id===art.dataset.id);
+ const art=b.closest('.note'),n=art&&allNotes().find(x=>x.id===art.dataset.id);
  if(n){
   if(a==='more'){open.add(n.id);renderList()}
   if(a==='copy')copy(asText(n));
@@ -310,22 +342,23 @@ document.addEventListener('click',async e=>{
  if(m==='seed'){for(const t of SUGGEST)await store.addT(t);toast('أُضيفت الأبواب')}
  if(m==='ren'){const row=b.closest('.mrow'),old=row.dataset.t,nw=row.querySelector('input').value.trim();if(!nw||nw===old)return;
   for(const x of notes.filter(x=>x.topic===old&&!x.file))await store.save(x.id,{...clean(x),topic:nw});
-  if(adm&&fileNotes.some(x=>x.topic===old))await pubEdit(a=>a.forEach(x=>{if(x.topic===old)x.topic=nw}),'تغيير اسم الباب: '+nw).catch(()=>toast('تعذّر تغيير اسم الباب المنشور'));
+  if(adm&&sec==='book'&&bookNotes.some(x=>x.topic===old))await bookEdit(a=>a.forEach(x=>{if(x.topic===old)x.topic=nw}),'تغيير اسم باب في فوائد الملف').catch(()=>toast('تعذّر تغيير اسم الباب'));
+  if(adm&&sec==='main'&&fileNotes.some(x=>x.topic===old))await pubEdit(a=>a.forEach(x=>{if(x.topic===old)x.topic=nw}),'تغيير اسم الباب: '+nw).catch(()=>toast('تعذّر تغيير اسم الباب المنشور'));
   if(topicDocs.some(t=>t.name===old)){await store.delT(old);await store.addT(nw)}
   if(cur===old)cur=nw;toast('غُيِّر اسم الباب')}
  if(m==='del'){await store.delT(b.closest('.mrow').dataset.t);toast('حُذف الباب')}
 });
 $('newTB').onclick=async()=>{const v=$('newT').value.trim();if(!v)return;await store.addT(v);$('newT').value=''};
-$('cfY').onclick=async()=>{const id=delId;delId=null;closeDlg();if(!id)return;if(/^[fp]-/.test(id))remote(id,'del',null,'حذف فائدة');else{await store.del(id);toast('حُذفت الفائدة')}};
+$('cfY').onclick=async()=>{const id=delId;delId=null;closeDlg();if(!id)return;if(/^[fpb]-/.test(id))remote(id,'del',null,'حذف فائدة');else{await store.del(id);toast('حُذفت الفائدة')}};
 $('edF').addEventListener('submit',async e=>{
  e.preventDefault();
  const text=$('fText').value.trim(),topic=$('fTopic').value.trim()||'فوائد متفرقة';if(!text)return;
- const prev=editId&&notes.find(x=>x.id===editId);
+ const prev=editId&&allNotes().find(x=>x.id===editId);
  const o={text,title:$('fTitle').value.trim(),src:$('fSrc').value.trim(),pg:$('fPg').value.trim(),topic,
   tags:$('fTags').value.split(/[،,]/).map(s=>s.trim().replace(/^#/,'')).filter(Boolean),pin:$('fPin').checked,
   created:prev?.created||Date.now(),updated:Date.now()};
- const isPriv=priv&&topic===priv.topic;
- if(adm&&(/^[fp]-/.test(editId||'')||(!editId&&$('fPub').checked))){
+ const isPriv=sec==='main'&&priv&&topic===priv.topic;
+ if(adm&&(/^[fpb]-/.test(editId||'')||(!editId&&$('fPub').checked))){
   if(isPriv&&!privOpen)return toast('افتح القسم المقفل أولاً');
   const rec=x=>{x.title=o.title;x.text=o.text;x.src=o.src;x.pg=o.pg;x.topic=o.topic;x.tags=o.tags;if(o.pin)x.pin=true;else delete x.pin};
   const eid=editId;closeDlg();
@@ -358,14 +391,15 @@ async function encryptWith(obj,code,topic,iter){
  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj))));
  return{topic,iter,salt:by2b(salt),iv:by2b(iv),data:by2b(ct)};
 }
+async function bookEdit(fn,msg){const out=await ghEdit('file-notes.json',t=>{const d=JSON.parse(t);fn(d.notes);return JSON.stringify(d,null,1)+'\n'},msg);setBook(JSON.parse(out).notes);refresh()}
 async function pubEdit(fn,msg){const out=await ghEdit('notes.json',t=>{const d=JSON.parse(t);fn(d.notes);return JSON.stringify(d,null,1)+'\n'},msg);setFile(JSON.parse(out).notes);refresh()}
 async function privEdit(fn,msg){const out=await ghEdit('private.json',async t=>{const P=JSON.parse(t),d=await unlock(privCode,P);fn(d.notes);return JSON.stringify(await encryptWith(d,privCode,P.topic,P.iter),null,1)+'\n'},msg);priv=JSON.parse(out);setPriv((await unlock(privCode)).notes);refresh()}
 async function remote(id,kind,fn,msg,toPriv){
- const isP=id?id.startsWith('p-'):!!toPriv,raw=id&&id.slice(2);
+ const isP=id?id.startsWith('p-'):!!toPriv,isB=id?id.startsWith('b-'):sec==='book',raw=id&&id.slice(2);
  if(isP&&!privOpen)return toast('افتح القسم المقفل أولاً');
  toast('جارٍ النشر…');
  try{
-  await (isP?privEdit:pubEdit)(a=>{
+  await (isP?privEdit:isB?bookEdit:pubEdit)(a=>{
    if(kind==='add'){const x={id:String(Math.max(0,...a.map(n=>+n.id||0))+1),title:'',text:'',src:'',pg:'',topic:'',tags:[],created:Date.now()};fn(x);a.push(x);return}
    const i=a.findIndex(n=>String(n.id)===raw);if(i<0)throw 'gone';
    if(kind==='del')a.splice(i,1);else fn(a[i]);
