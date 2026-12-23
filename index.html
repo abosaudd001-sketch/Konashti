@@ -50,7 +50,7 @@ h1{font:700 clamp(34px,6vw,50px)/1.05 TA,Amiri,serif;margin:0}
    <input id="q" type="search" placeholder="ابحث في الفوائد: كلمة، مصدر، وسم…" aria-label="البحث في الفوائد" autocomplete="off">
    <button class="clr" id="clr" aria-label="مسح البحث">×</button>
   </div>
-  <div class="secs" role="tablist" aria-label="أقسام الكناشة"><button role="tab" id="secMain" data-sec="main">الكناشة</button><button role="tab" id="secBook" data-sec="book">فوائد الملف</button></div>
+  <div class="secs" role="tablist" aria-label="أقسام الكناشة"><button role="tab" id="secBook" data-sec="book">الفوائد ١</button><button role="tab" id="secMain" data-sec="main">الفوائد ٢</button></div>
   <div class="stats" id="stats"></div>
  </div>
 </header>
@@ -204,7 +204,7 @@ const ar=n=>Number(n).toLocaleString('ar-EG');
 
 let priv=null,privNotes=[],privOpen=false,privCode='',refresh=()=>{};
 let adm=null;try{adm=localStorage.getItem('kunnasha.gh')}catch{}
-let sec='main',both=false,bookNotes=[],mainNotes=[];try{if(localStorage.getItem('kunnasha.sec')==='book')sec='book'}catch{}
+let sec='book',both=false,bookNotes=[],mainNotes=[];
 let notes=[],fileNotes=[],topicDocs=[],cur='',q='',fav=false,sort='new',editId=null,delId=null,open=new Set();
 let store=null;
 
@@ -236,7 +236,7 @@ function body(t,ts){
 }
 function setBook(a){bookNotes=(a||[]).map(n=>({...n,id:'b-'+n.id,file:true,sec:'book',tags:n.tags||[],created:n.created||0}))}
 const allNotes=()=>[...mainNotes,...bookNotes];
-function setSec(s){sec=s;cur='';try{localStorage.setItem('kunnasha.sec',s)}catch{}notes=s==='book'?bookNotes:mainNotes;
+function setSec(s){sec=s;cur='';notes=s==='book'?bookNotes:mainNotes;
  $('secMain').setAttribute('aria-selected',s==='main');$('secBook').setAttribute('aria-selected',s==='book');render()}
 function filtered(){
  const ts=terms();
@@ -261,13 +261,13 @@ function renderList(){
   if(!privOpen){$('list').innerHTML=`<div class="empty"><h3>قسم مقفل</h3><p>اكتب الرمز لفتح «${esc(priv.topic)}».</p><form id="unl" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="الرمز" style="min-height:46px;width:10em;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:18px;text-align:center;background:var(--bg)"><button class="btn p">فتح</button></form><p id="unlMsg" style="margin:12px 0 0"></p></div>`;setTimeout(()=>$('pin')?.focus(),30);return}
   $('msg').innerHTML='هذا القسم مقفل عن غيرك. <button class="more" data-act="lock">أقفله الآن</button>';
  }
- if(!notes.length&&sec==='book'){$('list').innerHTML='<div class="empty"><h3>فوائد الملف</h3><p>لم تُنقل فوائد الملف بعد.</p></div>';return}
+ if(!notes.length&&sec==='book'){$('list').innerHTML='<div class="empty"><h3>الفوائد ١</h3><p>جارٍ التحميل…</p></div>';return}
  if(!notes.length){$('list').innerHTML=`<div class="empty"><h3>الكناشة فارغة</h3><p>أضف أول فائدة، واختر لها باباً من الأبواب المقترحة أو اكتب باباً جديداً. كل ما تضيفه يُحفظ لك ويبقى عند عودتك.</p><button class="btn p" data-act="new">+ أضف أول فائدة</button></div>`;return}
  if(!r.length){$('list').innerHTML=`<div class="empty"><h3>لا نتائج</h3><p>جرّب كلمة أخرى، أو ابحث في كل الأبواب.</p>${cur?'<button class="btn" data-t="">البحث في كل الأبواب</button>':''}</div>`;return}
  $('list').innerHTML=r.map(n=>{
   const long=n.text.length>520&&!open.has(n.id)&&!ts.length;
   return `<article class="note${n.pin?' pin':''}" data-id="${esc(n.id)}">
-  <div class="nh">${n.title?`<h3 class="nt">${hl(n.title,ts)}</h3>`:'<span style="flex:1"></span>'}<button class="ntp" data-t="${esc(n.topic)}">${hl(n.topic,ts)}</button>${both&&ts.length&&n.sec!==sec?`<span class="sectag">${n.sec==='book'?'فوائد الملف':'الكناشة'}</span>`:''}</div>
+  <div class="nh">${n.title?`<h3 class="nt">${hl(n.title,ts)}</h3>`:'<span style="flex:1"></span>'}<button class="ntp" data-t="${esc(n.topic)}">${hl(n.topic,ts)}</button>${both&&ts.length&&n.sec!==sec?`<span class="sectag">${n.sec==='book'?'الفوائد ١':'الفوائد ٢'}</span>`:''}</div>
   <div class="nb${long?' cut':''}">${body(n.text,ts)}</div>${long?'<button class="more" data-act="more">عرض الفائدة كاملة</button>':''}
   ${n.src||n.pg?`<div class="src">المصدر: ${hl(n.src,ts)}${n.pg?' — '+hl(n.pg,ts):''}</div>`:''}
   ${(n.tags||[]).length?`<div class="tags">${n.tags.map(t=>`<button class="tag" data-tag="${esc(t)}"># ${hl(t,ts)}</button>`).join('')}</div>`:''}
